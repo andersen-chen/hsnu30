@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三十回附 匿名投稿管理後台</title>
+  <style>
+    :root {
+      --primary: #4A6582;
+      --primary-dark: #2C3E50;
+      --bg: #F0F4F8;
+      --card: #FFFFFF;
+      --border: #D5E0EA;
+      --success: #27AE60;
+      --danger: #C0392B;
+      --warn: #E67E22;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--primary-dark); }
+
+    /* 登入畫面 */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: var(--card);
+      padding: 32px 28px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+    }
+    .login-card h2 { margin: 0 0 8px; }
+    .login-card p { margin: 0 0 20px; font-size: 14px; color: #666; }
+    .login-card input {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    /* 主介面 */
+    .topbar {
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { margin: 0; font-size: 18px; }
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: #E2E8F0; color: #2D3748; }
+
+    .main-grid {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 20px;
+    }
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .post-item {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .post-item:hover { border-color: var(--primary); }
+    .post-item.selected {
+      border-color: var(--primary);
+      background: #F4F8FC;
+    }
+    .post-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .post-title-tag { font-weight: 700; color: var(--primary); }
+    .status-pill {
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .st-待審核 { background: #FEF5E7; color: var(--warn); }
+    .st-已刊登 { background: #EAFAF1; color: var(--success); }
+    .st-退件 { background: #FDEDEC; color: var(--danger); }
+    .post-preview-text {
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      color: #333;
+    }
+
+    /* 產圖預覽區 */
+    .sticky-editor { position: sticky; top: 16px; }
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #E6EEF5;
+      margin-bottom: 14px;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .edit-group { margin-bottom: 12px; }
+    .edit-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .edit-group input, .edit-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .edit-group textarea { min-height: 100px; resize: vertical; }
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .full-btn { grid-column: 1 / -1; padding: 12px; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <!-- 登入區 -->
+  <div id="loginSection" class="login-wrap">
+    <div class="login-card">
+      <h2>三十回附 匿名投稿後台</h2>
+      <p>請輸入管理員密碼以載入投稿資料</p>
+      <input type="password" id="pwdInput" placeholder="請輸入管理員密碼" />
+      <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="login()">登入後台</button>
+      <p id="loginErr" style="color:#C0392B; margin-top:12px; font-weight:700;"></p>
+    </div>
+  </div>
+
+  <!-- 管理主介面 -->
+  <div id="adminSection" style="display:none;">
+    <div class="topbar">
+      <h1>📋 三十回附 匿名審核與產圖後台</h1>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-light" onclick="fetchPosts()">🔄 重新整理</button>
+        <button class="btn btn-danger" onclick="logout()">登出</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- 左側：投稿列表 -->
+      <div class="panel">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="setFilter('待審核', this)">待審核</button>
+          <button class="filter-btn" onclick="setFilter('已刊登', this)">已刊登</button>
+          <button class="filter-btn" onclick="setFilter('退件', this)">退件</button>
+          <button class="filter-btn" onclick="setFilter('全部', this)">全部</button>
+        </div>
+        <div id="postList">載入資料中...</div>
+      </div>
+
+      <!-- 右側：即時預覽與產圖 -->
+      <div class="panel sticky-editor">
+        <div class="canvas-box">
+          <canvas id="previewCanvas" width="1080" height="1080"></canvas>
+        </div>
+
+        <div class="edit-group">
+          <label>圖片頂部標題與編號（可直接微調）</label>
+          <input type="text" id="editTitle" placeholder="例如：遲來三十年的告白｜#001" oninput="renderCanvas()" />
+        </div>
+
+        <div class="edit-group">
+          <label>投稿內文（可在此遮蔽全名，例如改為 陳OO）</label>
+          <textarea id="editContent" placeholder="點選左側任一則投稿即可開始編輯與產圖..." oninput="renderCanvas()"></textarea>
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-primary full-btn" onclick="downloadImage()">⬇️ 下載 PNG 圖片（1080×1080）</button>
+          <button class="btn btn-success" onclick="updatePostStatus('已刊登')">✅ 存檔並標記「已刊登」</button>
+          <button class="btn btn-danger" onclick="updatePostStatus('退件')">🚫 標記「退件」</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ★ 請將下方雙引號內的文字，替換成你的 Google Apps Script 部署網址
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxm77mr6KV-75oJTouKTLn8_T6YVgfqlCw5n9r0uBtQa0hKjqfzLP2-bY0zfFiokg0LFw/exec";
+
+    let adminPassword = sessionStorage.getItem("hsnu30_pwd") || "";
+    let allPosts = [];
+    let currentFilter = "待審核";
+    let selectedPost = null;
+
+    // 載入便條紙底圖
+    const bgImage = new Image();
+    bgImage.src = "./bg.jpg";
+    bgImage.onload = () => renderCanvas();
+
+    if (adminPassword) {
+      login(true);
+    }
+
+    document.getElementById("pwdInput").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") login();
+    });
+
+    async function login(isAuto = false) {
+      const pwd = isAuto ? adminPassword : document.getElementById("pwdInput").value.trim();
+      if (!pwd) return;
+
+      document.getElementById("loginErr").textContent = "驗證中...";
+      try {
+        const res = await fetch(`${GAS_URL}?action=getPosts&password=${encodeURIComponent(pwd)}`);
+        const data = await res.json();
+        if (data.status === "ok") {
+          adminPassword = pwd;
+          sessionStorage.setItem("hsnu30_pwd", pwd);
+          allPosts = data.posts;
+          document.getElementById("loginSection").style.display = "none";
+          document.getElementById("adminSection").style.display = "block";
+          renderList();
+          renderCanvas();
+        } else {
+          sessionStorage.removeItem("hsnu30_pwd");
+          document.getElementById("loginErr").textContent = data.message || "密碼錯誤";
+        }
+      } catch (err) {
+        document.getElementById("loginErr").textContent = "連線失敗：" + err.message;
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem("hsnu30_pwd");
+      location.reload();
+    }
+
+    async function fetchPosts() {
+      const res = await fetch(`${GAS_URL}?action=getPosts&password=${encodeURIComponent(adminPassword)}`);
+      const data = await res.json();
+      if (data.status === "ok") {
+        allPosts = data.posts;
+        renderList();
+      }
+    }
+
+    function setFilter(status, btn) {
+      currentFilter = status;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderList();
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("postList");
+      const filtered = allPosts.filter(p => currentFilter === "全部" || p.status === currentFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p style="color:#777; text-align:center; padding:30px 0;">目前沒有「${currentFilter}」的投稿</p>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      filtered.forEach(post => {
+        const div = document.createElement("div");
+        div.className = "post-item" + (selectedPost && selectedPost.rowIndex === post.rowIndex ? " selected" : "");
+        div.innerHTML = `
+          <div class="post-meta">
+            <span class="post-title-tag">${post.fullTitle}</span>
+            <div>
+              <span style="color:#888; margin-right:8px;">${post.timestamp}</span>
+              <span class="status-pill st-${post.status}">${post.status}</span>
+            </div>
+          </div>
+          <div class="post-preview-text">${escapeHtml(post.content)}</div>
+        `;
+        div.onclick = () => selectPost(post);
+        listEl.appendChild(div);
+      });
+    }
+
+    function selectPost(post) {
+      selectedPost = post;
+      document.getElementById("editTitle").value = post.fullTitle;
+      document.getElementById("editContent").value = post.content;
+      renderList();
+      renderCanvas();
+    }
+
+    // 自動換行演算法（支援中英文與 Emoji）
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = text.split(/\r?\n/);
+      const lines = [];
+      paragraphs.forEach(para => {
+        if (para === "") {
+          lines.push("");
+          return;
+        }
+        const chars = [...para];
+        let currentLine = "";
+        for (let i = 0; i < chars.length; i++) {
+          const testLine = currentLine + chars[i];
+          if (ctx.measureText(testLine).width > maxWidth && currentLine !== "") {
+            lines.push(currentLine);
+            currentLine = chars[i];
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine !== "") lines.push(currentLine);
+      });
+      return lines;
+    }
+
+    // 繪製 1080x1080 便條紙圖片
+    function renderCanvas() {
+      const canvas = document.getElementById("previewCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, 1080, 1080);
+
+      // 1. 畫底圖
+      if (bgImage.complete && bgImage.naturalWidth > 0) {
+        ctx.drawImage(bgImage, 0, 0, 1080, 1080);
+      } else {
+        ctx.fillStyle = "#FAF6EE";
+        ctx.fillRect(0, 0, 1080, 1080);
+      }
+
+      const titleText = document.getElementById("editTitle").value.trim() || "三十回附｜#001";
+      const bodyText = document.getElementById("editContent").value.trim() || "請點選左側投稿進行預覽與編輯";
+
+      // 2. 畫頂部「主題｜#編號」
+      ctx.save();
+      ctx.fillStyle = "#34495E";
+      ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(titleText, 540, 200);
+
+      // 標題下方細分隔線
+      ctx.strokeStyle = "rgba(74, 101, 130, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(240, 232);
+      ctx.lineTo(840, 232);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. 畫投稿內文（自動依長度縮放字體，並垂直置中於便條紙安全區）
+      const maxWidth = 650;
+      const safeTop = 265;
+      const safeBottom = 805;
+      const maxHeight = safeBottom - safeTop;
+
+      const charLen = [...bodyText].length;
+      let fontSize = 44;
+      if (charLen > 140) fontSize = 31;
+      else if (charLen > 90) fontSize = 35;
+      else if (charLen > 45) fontSize = 40;
+
+      let lines = [];
+      let lineHeight = Math.round(fontSize * 1.5);
+
+      // 若行數過多超出高度，自動再微調縮小字體
+      while (fontSize >= 24) {
+        ctx.font = `600 ${fontSize}px "Noto Sans TC", "Microsoft JhengHei", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+        lineHeight = Math.round(fontSize * 1.5);
+        lines = wrapTextLines(ctx, bodyText, maxWidth);
+        if (lines.length * lineHeight <= maxHeight) break;
+        fontSize -= 2;
+      }
+
+      const totalTextHeight = lines.length * lineHeight;
+      let startY = safeTop + (maxHeight - totalTextHeight) / 2 + lineHeight / 2;
+
+      ctx.save();
+      ctx.fillStyle = "#2C3E50";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, 540, startY + idx * lineHeight);
+      });
+      ctx.restore();
+    }
+
+    function downloadImage() {
+      const canvas = document.getElementById("previewCanvas");
+      const rawTitle = document.getElementById("editTitle").value.trim() || "三十回附";
+      const safeFileName = rawTitle.replace(/[\\/:*?"<>|｜]/g, "_") + ".png";
+
+      const link = document.createElement("a");
+      link.download = safeFileName;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    async function updatePostStatus(newStatus) {
+      if (!selectedPost) {
+        alert("請先從左側點選一則投稿！");
+        return;
+      }
+      const updatedTitle = document.getElementById("editTitle").value.trim();
+      const updatedContent = document.getElementById("editContent").value.trim();
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "updatePost",
+            password: adminPassword,
+            rowIndex: selectedPost.rowIndex,
+            fullTitle: updatedTitle,
+            content: updatedContent,
+            status: newStatus
+          })
+        });
+        const data = await res.json();
+        if (data.status === "ok") {
+          selectedPost.fullTitle = updatedTitle;
+          selectedPost.content = updatedContent;
+          selectedPost.status = newStatus;
+          renderList();
+          alert(`已成功更新並標記為「${newStatus}」！`);
+        } else {
+          alert("更新失敗：" + data.message);
+        }
+      } catch (err) {
+        alert("連線錯誤：" + err.message);
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
