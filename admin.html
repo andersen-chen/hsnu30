@@ -452,10 +452,32 @@
       const rawTitle = document.getElementById("editTitle").value.trim() || "三十回附";
       const safeFileName = rawTitle.replace(/[\\/:*?"<>|｜]/g, "_") + ".png";
 
-      const link = document.createElement("a");
-      link.download = safeFileName;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], safeFileName, { type: "image/png" });
+
+        // 1. iPhone / iPad 支援原生分享選單時，直接呼叫系統分享面板（內含「儲存影像」）
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: rawTitle
+            });
+            return;
+          } catch (err) {
+            // 若使用者主動取消分享視窗則不動作
+            if (err.name === "AbortError") return;
+          }
+        }
+
+        // 2. 電腦版或舊版瀏覽器：使用 Blob 網址直接下載檔案
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = safeFileName;
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/png");
     }
 
     async function updatePostStatus(newStatus) {
