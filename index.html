@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三十回附匿名留言板</title>
+  <style>
+    :root {
+      --primary: #4A6582;
+      --primary-dark: #34495E;
+      --bg: #EBF1F6;
+      --card: #FFFFFF;
+      --text: #2C3E50;
+      --muted: #6C7A89;
+      --danger: #C0392B;
+      --success: #27AE60;
+      --border: #D5E0EA;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      background: linear-gradient(160deg, #DDE7F0 0%, #F4F7FA 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(52, 73, 94, 0.12);
+      overflow: hidden;
+      border-top: 6px solid var(--primary);
+    }
+    .header {
+      padding: 26px 24px 16px;
+      text-align: center;
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      background: #DCE7F2;
+      color: var(--primary-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--primary-dark);
+      letter-spacing: 1px;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .body { padding: 22px 24px 28px; }
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: var(--primary-dark);
+    }
+    .single-topic-box {
+      background: #F0F5FA;
+      border: 1.5px solid #C4D6E7;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      color: var(--text);
+      background: #FCFDFE;
+      transition: border-color 0.2s;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+    .counter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+    .char-count { font-weight: 700; color: var(--muted); }
+    .char-count.warn { color: #D35400; }
+    .char-count.over { color: var(--danger); }
+
+    .rules-box {
+      background: #F8FAFC;
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #4A5568;
+      margin-bottom: 18px;
+    }
+    .rules-box ul { margin: 4px 0 0; padding-left: 18px; }
+    .rules-box li { margin-bottom: 4px; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-submit:hover { background: var(--primary-dark); }
+    .btn-submit:disabled { background: #95A5A6; cursor: not-allowed; }
+
+    .msg-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .msg-box.error {
+      display: block;
+      background: #FDEDEC;
+      color: var(--danger);
+      border: 1px solid #F5B7B1;
+    }
+    .msg-box.success {
+      display: block;
+      background: #EAFAF1;
+      color: var(--success);
+      border: 1px solid #A9DFBF;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">HSNU 830～856</div>
+      <h1>遲來三十年的大告白</h1>
+      <p class="subtitle">把藏了三十年的悄悄話與青春回憶交給我們</p>
+    </div>
+
+    <div class="body">
+      <div id="alertBox" class="msg-box"></div>
+
+      <form id="postForm" novalidate>
+        <!-- 主題區（自動判斷單一主題或下拉選單） -->
+        <div class="form-group">
+          <label id="topicLabel">本期投稿主題</label>
+          <div id="topicContainer">
+            <div class="single-topic-box">載入主題設定中...</div>
+          </div>
+        </div>
+
+        <!-- 內容輸入區 -->
+        <div class="form-group">
+          <label for="contentInput">你的匿名投稿（支援 Emoji）</label>
+          <textarea id="contentInput" placeholder="在這裡寫下你想說的話...（上限 180 字）"></textarea>
+          <div class="counter-row">
+            <span style="color: var(--muted);">支援表情符號 😊</span>
+            <span id="charCounter" class="char-count">0 / 180</span>
+          </div>
+        </div>
+
+        <!-- 注意事項 -->
+        <div class="rules-box">
+          <strong>📌 投稿前請留意：</strong>
+          <ul>
+            <li><strong>字數限制：</strong>單篇上限 <strong>180 字</strong>（含標點符號與 Emoji）。</li>
+            <li><strong>保護隱私：</strong>提及對象請勿寫出完整真實姓名（建議改用「班級＋姓氏OO」或綽號，例：847 陳OO）。</li>
+            <li><strong>友善空間：</strong>嚴禁人身攻擊、惡意中傷、仇恨言論或廣告內容。</li>
+            <li><strong>人工審核：</strong>送出後不會立即公開，管理員保留遮蔽全名與刊登權利。</li>
+          </ul>
+        </div>
+
+        <!-- 附中人驗證題 -->
+        <div class="form-group">
+          <label id="questionLabel" for="answerInput">附中人驗證題載入中...</label>
+          <input type="text" id="answerInput" placeholder="請輸入答案" autocomplete="off" />
+        </div>
+
+        <!-- 同意規範勾選 -->
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="agreeCheck" />
+            <span>我已閱讀並同意上述投稿須知（確認未含人身攻擊與完整真實姓名）</span>
+          </label>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-submit" disabled>載入中...</button>
+        <div class="footer-note">投稿採全匿名制，不會記錄您的個人帳號資訊</div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ★ 請將下方雙引號內的文字，替換成你的 Google Apps Script 部署網址
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxm77mr6KV-75oJTouKTLn8_T6YVgfqlCw5n9r0uBtQa0hKjqfzLP2-bY0zfFiokg0LFw/exec";
+
+    let availableThemes = [];
+    const contentInput = document.getElementById("contentInput");
+    const charCounter = document.getElementById("charCounter");
+    const alertBox = document.getElementById("alertBox");
+    const submitBtn = document.getElementById("submitBtn");
+
+    // 計算字數（使用展開運算子確保 Emoji 算 1 字）
+    function getCharLength(str) {
+      return [...str].length;
+    }
+
+    contentInput.addEventListener("input", () => {
+      const len = getCharLength(contentInput.value);
+      charCounter.textContent = `${len} / 180`;
+      charCounter.className = "char-count";
+      if (len > 180) {
+        charCounter.classList.add("over");
+      } else if (len >= 155) {
+        charCounter.classList.add("warn");
+      }
+    });
+
+    function showMessage(type, text) {
+      alertBox.className = `msg-box ${type}`;
+      alertBox.textContent = text;
+      alertBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    // 載入 Google 試算表「設定」工作表內容
+    async function loadConfig() {
+      try {
+        const res = await fetch(`${GAS_URL}?action=getConfig`);
+        const data = await res.json();
+        if (data.status !== "ok") throw new Error(data.message || "讀取設定失敗");
+
+        availableThemes = data.themes || [];
+        document.getElementById("questionLabel").textContent = "🔐 附中人驗證：" + data.question;
+
+        const topicContainer = document.getElementById("topicContainer");
+        const topicLabel = document.getElementById("topicLabel");
+
+        if (availableThemes.length === 1) {
+          topicLabel.textContent = "本期投稿主題";
+          topicContainer.innerHTML = `<div class="single-topic-box">📌 ${availableThemes[0]}</div>`;
+        } else if (availableThemes.length > 1) {
+          topicLabel.textContent = "請選擇投稿主題";
+          let optionsHtml = `<select id="topicSelect"><option value="">-- 請選擇一個主題 --</option>`;
+          availableThemes.forEach(t => {
+            optionsHtml += `<option value="${t}">${t}</option>`;
+          });
+          optionsHtml += `</select>`;
+          topicContainer.innerHTML = optionsHtml;
+        } else {
+          topicContainer.innerHTML = `<div class="single-topic-box" style="color:#C0392B;">目前尚未開放投稿主題</div>`;
+          return;
+        }
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = "送出匿名投稿";
+      } catch (err) {
+        showMessage("error", "無法連線至投稿系統，請確認網路或稍後再試。（" + err.message + "）");
+      }
+    }
+
+    // 表單送出驗證與傳送
+    document.getElementById("postForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.className = "msg-box";
+
+      // 1. 取得主題
+      let selectedTopic = "";
+      if (availableThemes.length === 1) {
+        selectedTopic = availableThemes[0];
+      } else {
+        const sel = document.getElementById("topicSelect");
+        selectedTopic = sel ? sel.value : "";
+      }
+
+      if (!selectedTopic) {
+        showMessage("error", "⚠️ 請先選擇一個「投稿主題」再送出！");
+        return;
+      }
+
+      // 2. 檢查內容與字數
+      const content = contentInput.value.trim();
+      const len = getCharLength(content);
+      if (len === 0) {
+        showMessage("error", "⚠️ 請輸入你想投稿的內容！");
+        contentInput.focus();
+        return;
+      }
+      if (len > 180) {
+        showMessage("error", `⚠️ 目前字數為 ${len} 字，已超過 180 字上限，請精簡後再送出！`);
+        contentInput.focus();
+        return;
+      }
+
+      // 3. 檢查驗證題
+      const answer = document.getElementById("answerInput").value.trim();
+      if (!answer) {
+        showMessage("error", "⚠️ 請填寫「附中人驗證」答案！");
+        document.getElementById("answerInput").focus();
+        return;
+      }
+
+      // 4. 檢查勾選框
+      if (!document.getElementById("agreeCheck").checked) {
+        showMessage("error", "⚠️ 請先勾選「我已閱讀並同意上述投稿須知」！確認無誤後即可直接送出。");
+        return;
+      }
+
+      // 送出資料（保留內容，成功後才清空）
+      submitBtn.disabled = true;
+      submitBtn.textContent = "傳送中，請稍候...";
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "submit",
+            topic: selectedTopic,
+            content: content,
+            answer: answer
+          })
+        });
+        const result = await res.json();
+
+        if (result.status === "ok") {
+          showMessage("success", `✅ ${result.message}（您的投稿編號為：${result.fullTitle}）`);
+          contentInput.value = "";
+          charCounter.textContent = "0 / 180";
+          charCounter.className = "char-count";
+          document.getElementById("agreeCheck").checked = false;
+        } else {
+          showMessage("error", `❌ ${result.message}`);
+        }
+      } catch (err) {
+        showMessage("error", "❌ 傳送失敗，請檢查網路連線後再試一次。");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "送出匿名投稿";
+      }
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
